@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "SvgForge"
-version = "1.0.0"
+version = "1.0.1"
 description = "A small, fast, CLI-first SVG generation and editing engine: shapes, text, paths, JSON specs, icon sheets."
 readme = "README.md"
 license = { text = "MIT" }
