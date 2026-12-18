@@ -8,7 +8,7 @@ from .. import core
 
 
 def run(args: argparse.Namespace) -> None:
-    core.check_separate(args.input, args.output)
+    core.check_separate(args.input, args.output, allow_new_spec=True)
     root = core.load_input(args.input)
     spec: dict = {
         "type": "rect",

@@ -11,7 +11,7 @@ from ..errors import SvgForgeError
 def run(args: argparse.Namespace) -> None:
     if args.fill is None and args.stroke is None:
         raise SvgForgeError("path needs at least one of --fill or --stroke")
-    core.check_separate(args.input, args.output)
+    core.check_separate(args.input, args.output, allow_new_spec=True)
     root = core.load_input(args.input)
     spec: dict = {"type": "path", "d": args.d}
     if args.fill is not None:

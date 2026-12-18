@@ -151,11 +151,23 @@ def load_input(spec: str) -> ET.Element:
     return load_document(spec)
 
 
-def check_separate(input_path: str, output_path: str) -> None:
-    """Refuse to edit a file in place: output must be a different path."""
-    if is_new_spec(input_path):
+def check_separate(
+    input_path: str, output_path: str, *, allow_new_spec: bool = False
+) -> None:
+    """Reject outputs that name an input, including existing file aliases."""
+    if allow_new_spec and is_new_spec(input_path):
         return
-    if Path(input_path).resolve() == Path(output_path).resolve():
+    source, output = Path(input_path), Path(output_path)
+    try:
+        same = source.resolve() == output.resolve()
+        if not same:
+            try:
+                same = source.samefile(output)
+            except FileNotFoundError:
+                pass
+    except (OSError, RuntimeError) as exc:
+        raise SvgForgeError(f"cannot check output path {output}: {exc}") from exc
+    if same:
         raise SvgForgeError(
             f"output must differ from input (never edits in place): {input_path}"
         )

@@ -9,6 +9,7 @@ from ..errors import SvgForgeError
 
 
 def run(args: argparse.Namespace) -> None:
+    core.check_separate(args.spec, args.output)
     spec = core.load_json(args.spec)
     if not isinstance(spec, dict):
         raise SvgForgeError("build spec must be a JSON object")

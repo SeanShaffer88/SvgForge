@@ -16,6 +16,7 @@ from ..errors import SvgForgeError
 
 
 def run(args: argparse.Namespace) -> None:
+    core.check_separate(args.spec, args.output)
     spec = core.load_json(args.spec)
     background = None
     if isinstance(spec, dict):

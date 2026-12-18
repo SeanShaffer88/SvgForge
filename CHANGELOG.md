@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- Reject output paths that refer to an input SVG or JSON file.
+- Show a clear export error if the native Cairo library cannot load.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added
