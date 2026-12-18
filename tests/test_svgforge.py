@@ -451,6 +451,16 @@ def test_export_png_when_available(canvas: Path, tmp_path: Path) -> None:
     assert out.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
 
 
+def test_export_pdf_when_available(canvas: Path, tmp_path: Path) -> None:
+    if importlib.util.find_spec("cairosvg") is None:
+        pytest.skip("cairosvg not installed")
+    out = tmp_path / "x.pdf"
+    before = canvas.read_bytes()
+    run("export", canvas, out, "--format", "pdf")
+    assert out.read_bytes().startswith(b"%PDF-")
+    assert canvas.read_bytes() == before
+
+
 # --- entry points ----------------------------------------------------------
 
 
@@ -464,3 +474,55 @@ def test_python_module_smoke(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stderr
     assert parse(out).get("width") == "10"
+
+
+@pytest.mark.parametrize(
+    ("op", "payload", "flags"),
+    [
+        ("build", {"width": 64, "height": 64}, []),
+        ("iconsheet", [[]], ["--cols", "1", "--cell", "24"]),
+    ],
+)
+def test_spec_writer_preserves_input(tmp_path, capsys, op, payload, flags):
+    spec = write_spec(tmp_path, payload)
+    before = spec.read_bytes()
+    assert main([op, str(spec), str(spec), *flags]) == 1
+    assert "output must differ from input" in capsys.readouterr().err
+    assert spec.read_bytes() == before
+
+
+def test_export_refuses_input_path(canvas, capsys):
+    before = canvas.read_bytes()
+    assert main(["export", str(canvas), str(canvas), "--format", "png"]) == 1
+    assert "output must differ from input" in capsys.readouterr().err
+    assert canvas.read_bytes() == before
+
+
+def test_edit_refuses_existing_file_alias(canvas, tmp_path, capsys):
+    alias = tmp_path / "alias.svg"
+    try:
+        os.link(canvas, alias)
+    except OSError as exc:
+        pytest.skip(f"file links not available: {exc}")
+    before = canvas.read_bytes()
+    assert main(["scale", str(canvas), str(alias), "--factor", "2"]) == 1
+    assert "output must differ from input" in capsys.readouterr().err
+    assert canvas.read_bytes() == alias.read_bytes() == before
+
+
+def test_export_reports_unavailable_cairo(canvas, tmp_path, capsys, monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def import_without_cairo(name, *args, **kwargs):
+        if name == "cairosvg":
+            raise OSError("Native library unavailable")
+        return real_import(name, *args, **kwargs)
+
+    out = tmp_path / "image.png"
+    with monkeypatch.context() as m:
+        m.setattr(builtins, "__import__", import_without_cairo)
+        assert main(["export", str(canvas), str(out), "--format", "png"]) == 1
+    assert "loadable native Cairo library" in capsys.readouterr().err
+    assert not out.exists()

@@ -128,8 +128,9 @@ svgforge iconsheet glyphs.json sheet.svg --cols 4 --cell 48
 
 ### export — PNG or PDF (optional dependency)
 
-Needs the `export` extra (cairosvg). Without it, the command exits with a
-plain error naming the extra to install — it never fakes a result.
+Needs the `export` extra (CairoSVG) and a native Cairo library. If either
+is missing, the command names the unavailable dependency and does not
+write an output.
 
 ```sh
 svgforge export logo.svg logo.png --format png
